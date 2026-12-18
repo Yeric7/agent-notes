@@ -1,12 +1,12 @@
 # agent-notes
 
-Shared Markdown memory for AI agents, served over MCP. Each agent reads freely and writes in its
-own folder. A change to shared knowledge is only a proposal until a person approves it.
+Shared Markdown memory for AI agents, served over MCP. Each agent has its own folder of notes and
+can read the shared ones. A change to shared knowledge stays a proposal until a person approves it.
 
 ## The problem
 
-Agents with memory drift. They overwrite each other, store wrong facts with confidence, and
-nobody can say who wrote what. Plain Markdown in git keeps memory readable, diffable and
+When several agents keep memory, they overwrite each other, store wrong facts with confidence,
+and nobody can say who wrote what. Plain Markdown in git keeps memory readable, diffable and
 reversible, and it opens fine as an Obsidian vault. The approval gate keeps a person in charge of
 what becomes "true".
 
