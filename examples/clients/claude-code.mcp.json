@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "agent-notes": {
+      "command": "node",
+      "args": [
+        "/path/to/agent-notes/src/cli.ts",
+        "serve",
+        "--config",
+        "/path/to/your/agent-notes.yaml",
+        "--agent",
+        "orders"
+      ]
+    },
+    "agent-notes-http": {
+      "type": "http",
+      "url": "http://127.0.0.1:3333/mcp",
+      "headers": {
+        "Authorization": "Bearer ${AGENT_NOTES_TOKEN_ORDERS}"
+      }
+    }
+  }
+}

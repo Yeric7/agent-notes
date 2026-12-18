@@ -1,0 +1,7 @@
+# Add to ~/.codex/config.toml (or a project .codex/config.toml).
+# The agent name is fixed here, by the human, not by the model.
+
+[mcp_servers.agent-notes]
+command = "node"
+args = ["/path/to/agent-notes/src/cli.ts", "serve", "--config", "/path/to/your/agent-notes.yaml"]
+env = { AGENT_NOTES_AGENT = "research" }

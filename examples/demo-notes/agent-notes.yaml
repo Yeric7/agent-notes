@@ -1,0 +1,12 @@
+# Demo config for Linden Lane Bakery (fictional).
+# autonomy: off = refuse everything, read = read tools only, write = own folder + proposals.
+notes_dir: notes
+agents:
+  orders:
+    autonomy: write
+    token_env: AGENT_NOTES_TOKEN_ORDERS   # only used by `serve --http`
+    email: orders@agents.example.invalid
+  research:
+    autonomy: write
+    token_env: AGENT_NOTES_TOKEN_RESEARCH
+    email: research@agents.example.invalid

@@ -1,0 +1,3 @@
+# local undo log and object store; history of shared/ lives in git
+journal.jsonl
+.history/

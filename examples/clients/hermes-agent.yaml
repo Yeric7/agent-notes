@@ -1,0 +1,20 @@
+# Add under mcp_servers in ~/.hermes/config.yaml.
+# Check the Hermes Agent documentation for your version; the shape below is command/args/env (stdio)
+# or url/headers (HTTP).
+
+mcp_servers:
+  agent-notes:
+    command: node
+    args:
+      - /path/to/agent-notes/src/cli.ts
+      - serve
+      - --config
+      - /path/to/your/agent-notes.yaml
+    env:
+      AGENT_NOTES_AGENT: orders
+
+  # Or, against `agent-notes serve --http`:
+  # agent-notes-http:
+  #   url: http://127.0.0.1:3333/mcp
+  #   headers:
+  #     Authorization: "Bearer <value of AGENT_NOTES_TOKEN_ORDERS>"
