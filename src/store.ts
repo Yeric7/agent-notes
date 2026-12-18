@@ -172,7 +172,7 @@ export class NoteStore {
     const { data, body } = parseNote(this.checkText(text));
     const created = this.now().toISOString();
     const stamp = created.replace(/[-:]/g, '').replace(/\.\d+Z$/, '');
-    const id = `${stamp}-${agent}-${crypto.randomBytes(2).toString('hex')}`;
+    const id = `${stamp}-${agent}-${crypto.randomUUID()}`;
     const proposal: Proposal = {
       id,
       path: `${PENDING}/${id}.md`,
@@ -185,7 +185,7 @@ export class NoteStore {
       sources: sourcesFrom(data),
       body,
     };
-    this.journal.write(agent, 'propose_note', proposal.path, proposalText(proposal));
+    this.journal.write(agent, 'propose_note', proposal.path, proposalText(proposal), undefined, { exclusive: true });
     return proposal;
   }
 

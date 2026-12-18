@@ -46,7 +46,8 @@ written by someone else.
 
 There is no delete tool. The agent name comes from the process config (stdio) or the bearer token
 (HTTP), never from a tool argument. Paths with `..`, absolute paths, hidden segments and any
-symbolic link are rejected.
+symbolic link are rejected. The server's own files (`journal.jsonl`, `.history/`) are checked
+for links too before every use.
 
 Autonomy is set per agent in `agent-notes.yaml` and re-read on every call:
 
@@ -84,8 +85,15 @@ writes are refused.
 ```
 
 `agent-notes approve <id>` and `agent-notes reject <id> --note "..."` do the same without the
-prompt. Approval is refused if the shared note changed after the proposal was made (pass
-`--force` once you have looked at the new diff).
+prompt.
+
+- The commit contains only that proposal's files: the shared note, its pending file and its done
+  file. Other pending proposals and unrelated changes are left alone.
+- If the commit fails (a hook refuses it, no git identity), every file is restored and the
+  proposal stays pending, so you can fix the cause and approve again.
+- Approval is refused if the shared note changed after the proposal was made. `review` then
+  shows the diff against the current version and asks before approving over it; `approve` needs
+  `--force`.
 
 Undo:
 
@@ -93,6 +101,9 @@ Undo:
 - Any single write, including an agent's own notes: `agent-notes journal` lists writes,
   `agent-notes undo <journal-id>` restores the previous version (refused if the file changed
   since, unless `--force`). The undo is journaled too.
+
+A write whose journal line cannot be appended (read-only file, full disk) is rolled back and
+reported as an error, so there is no change without a journal entry.
 
 ## Run the demo
 
@@ -122,7 +133,8 @@ node src/cli.ts review --config ~/agent-memory/agent-notes.yaml
 
 Client configuration examples for Claude Code, Codex and Hermes Agent are in
 [`examples/clients/`](examples/clients/). Run one server process per agent over stdio, or one
-HTTP server with a token per agent. The HTTP server listens on 127.0.0.1 by default and has no
+HTTP server with a token per agent. Each token must be at least 16 characters and different
+from every other agent's; the server refuses to start otherwise. The HTTP server listens on 127.0.0.1 by default and has no
 TLS; put it behind a TLS proxy if it leaves the machine.
 
 The source is TypeScript run directly by Node's type stripping, so run it from a clone
@@ -140,7 +152,9 @@ The source is TypeScript run directly by Node's type stripping, so run it from a
   local process that can edit the client config can impersonate an agent; this tool does not
   defend against that.
 - **Filesystem:** writes are confined to `agents/<caller>/` and `proposals/pending/`, `.md` only,
-  256 KB max. Symbolic links are refused rather than resolved.
+  256 KB max. Symbolic links are refused rather than resolved, in note paths and in the
+  server's own journal and object store. Proposal files are created exclusively (UUID ids), so a
+  new proposal never overwrites another.
 - **Approval** is only as good as the reviewer. The diff is shown against the current shared note;
   `edit` lets the reviewer fix a proposal before it lands.
 

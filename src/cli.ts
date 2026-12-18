@@ -5,7 +5,8 @@ import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { type Config, loadConfig, validAgentName } from './config.ts';
-import { approve, inGitRepo, isStale, proposalDiff, reject } from './review.ts';
+import { reviewInteractive } from './interactive.ts';
+import { approve, inGitRepo, reject } from './review.ts';
 import { createHttpServer, serveStdio } from './server.ts';
 import { NoteStore } from './store.ts';
 
@@ -72,23 +73,14 @@ function openStore(): { store: NoteStore; cfg?: Config } {
   return { store: new NoteStore(dir), cfg };
 }
 
-function emailFor(cfg: Config | undefined, agent: string): string | undefined {
-  return cfg?.agents[agent]?.email;
-}
-
 function report(o: { status: string; committed: boolean; proposal: { target: string; id: string } }, root: string): void {
   console.log(`${o.status}: ${o.proposal.id} -> ${o.proposal.target}`);
   if (o.committed) console.log(`committed: ${execFileSync('git', ['log', '-1', '--format=%h %s'], { cwd: root, encoding: 'utf8' }).trim()}`);
   else console.log('not committed: the notes folder is not in a git repository');
 }
 
-function printDiff(d: string): void {
-  for (const line of d.split('\n').filter((l) => !l.startsWith('====') && !l.startsWith('Index:'))) {
-    if (line.startsWith('+') && !line.startsWith('+++')) console.log(paint('32', line));
-    else if (line.startsWith('-') && !line.startsWith('---')) console.log(paint('31', line));
-    else if (line.startsWith('@@')) console.log(paint('36', line));
-    else console.log(line);
-  }
+function emailFor(cfg: Config | undefined, agent: string): string | undefined {
+  return cfg?.agents[agent]?.email;
 }
 
 async function ask(q: string): Promise<string> {
@@ -114,34 +106,7 @@ function editInEditor(text: string): string {
 
 async function review(): Promise<void> {
   const { store, cfg } = openStore();
-  const pending = store.listProposals();
-  if (pending.length === 0) return console.log('No pending proposals.');
-  for (const p of pending) {
-    console.log('\n' + paint('1', `Proposal ${p.id}`));
-    console.log(`  author: ${p.author}\n  target: ${p.target}\n  reason: ${p.reason}\n  created: ${p.created}`);
-    if (isStale(store, p)) console.log(paint('33', '  warning: the shared note changed since this was proposed'));
-    let body = p.body;
-    printDiff(proposalDiff(store, p, body));
-    for (;;) {
-      const a = (await ask('[a]pprove, [r]eject, [e]dit, [s]kip, [q]uit? ')).toLowerCase();
-      if (a === 'q') return;
-      if (a === 's' || a === '') break;
-      if (a === 'e') {
-        body = editInEditor(body);
-        printDiff(proposalDiff(store, p, body));
-        continue;
-      }
-      if (a === 'a') {
-        report(approve(store, p.id, { editedBody: body, force: true, agentEmail: emailFor(cfg, p.author) }), store.root);
-        break;
-      }
-      if (a === 'r') {
-        const note = await ask('Optional note for the record: ');
-        report(reject(store, p.id, { note }), store.root);
-        break;
-      }
-    }
-  }
+  await reviewInteractive(store, { ask, log: (l) => console.log(l), edit: editInEditor, paint }, (agent) => emailFor(cfg, agent));
 }
 
 function initFolder(dir: string): void {

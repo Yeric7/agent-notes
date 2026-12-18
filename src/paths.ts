@@ -54,6 +54,30 @@ export function resolveInside(root: string, input: unknown): Resolved {
   return { rel, abs };
 }
 
+/**
+ * Check a path the server builds itself (journal, object store) for symbolic links. `parts` are
+ * the components below `root`; each one that exists must not be a link, and the last must be of
+ * the expected kind. Hidden names are allowed here because the caller, not an agent, chose them.
+ */
+export function assertInternal(root: string, parts: string[], kind: 'file' | 'dir'): string {
+  let cur = root;
+  parts.forEach((part, i) => {
+    cur = path.join(cur, part);
+    let st: fs.Stats;
+    try {
+      st = fs.lstatSync(cur);
+    } catch {
+      return;
+    }
+    const rel = parts.slice(0, i + 1).join('/');
+    if (st.isSymbolicLink()) throw new PathError(`internal path is a symbolic link, refusing to use it: ${rel}`);
+    const last = i === parts.length - 1;
+    if ((!last || kind === 'dir') && !st.isDirectory()) throw new PathError(`internal path is not a directory: ${rel}`);
+    if (last && kind === 'file' && !st.isFile()) throw new PathError(`internal path is not a regular file: ${rel}`);
+  });
+  return cur;
+}
+
 export function isUnder(rel: string, prefix: string): boolean {
   return rel === prefix || rel.startsWith(prefix.endsWith('/') ? prefix : prefix + '/');
 }

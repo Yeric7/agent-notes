@@ -106,3 +106,11 @@ test('list_notes returns titles and paths for shared/ and the own folder', () =>
   ]);
   assert.deepEqual(store.list('orders', 'shared/sub'), [{ path: 'shared/sub/b.md', title: 'Beta heading' }]);
 });
+
+test('notes over 256 KB are refused', () => {
+  const { store } = makeStore();
+  const big = 'x'.repeat(256 * 1024 + 1);
+  assert.throws(() => store.writeOwn('orders', 'agents/orders/big.md', big), /larger than/);
+  assert.throws(() => store.propose('orders', 'shared/big.md', big, 'r'), /larger than/);
+  assert.equal(store.listProposals().length, 0);
+});

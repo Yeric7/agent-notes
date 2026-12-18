@@ -144,7 +144,11 @@ export function createHttpServer(opts: { configFile: string; notesDir?: string; 
   const tokens: { token: string; agent: string }[] = [];
   for (const [name, a] of Object.entries(cfg.agents)) {
     const t = a.tokenEnv ? env[a.tokenEnv] : undefined;
-    if (t && t.length >= 16) tokens.push({ token: t, agent: name });
+    if (!t) continue;
+    if (t.length < 16) throw new Error(`token for agent "${name}" (${a.tokenEnv}) is shorter than 16 characters`);
+    const dup = tokens.find((x) => safeEqual(x.token, t));
+    if (dup) throw new Error(`agents "${dup.agent}" and "${name}" have the same token; every agent needs its own`);
+    tokens.push({ token: t, agent: name });
   }
   if (tokens.length === 0) throw new Error('no agent has a usable token (set token_env in the config and a token of 16+ characters in that variable)');
   const store = new NoteStore(opts.notesDir ?? cfg.notesDir);
